@@ -116,22 +116,22 @@ export const PROJECTS = Object.freeze([
           {
             "label": "Q5",
             "day": 1,
-            "href": "https://www.youtube.com/watch?v=5Ebi2-1rlEQ&t=4448s"
+            "href": "https://www.youtube.com/watch?v=MgdYVbehVkc&t=4448s"
           },
           {
             "label": "Q8",
             "day": 1,
-            "href": "https://www.youtube.com/watch?v=5Ebi2-1rlEQ&t=9300s"
+            "href": "https://www.youtube.com/watch?v=MgdYVbehVkc&t=9300s"
           },
           {
             "label": "Q18",
             "day": 1,
-            "href": "https://www.youtube.com/watch?v=5Ebi2-1rlEQ&t=14857s"
+            "href": "https://www.youtube.com/watch?v=MgdYVbehVkc&t=14857s"
           },
           {
             "label": "Q21",
             "day": 1,
-            "href": "https://www.youtube.com/watch?v=5Ebi2-1rlEQ&t=18566s"
+            "href": "https://www.youtube.com/watch?v=MgdYVbehVkc&t=18566s"
           },
           {
             "label": "Q32",
