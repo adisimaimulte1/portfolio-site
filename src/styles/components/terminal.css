@@ -33,6 +33,9 @@
 .cv-preview__links { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 16px; }
 .cv-preview__links a { display:inline-flex; align-items:center; min-height:44px; color:var(--color-accent); font-size:.8rem; text-underline-offset:4px; }
 .cv-preview__links a:focus-visible { outline:2px solid currentColor; }
+@media (max-width:700px), (pointer:coarse) {
+  .cv-preview__page,.cv-preview__links { width:min(100%, 420px); }
+}
 .about-greeting { margin:0 0 28px; color:var(--color-text); font-size:clamp(2.8rem,8vw,6.5rem); line-height:.95; letter-spacing:-.06em; }
 .command-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 30px; max-width:780px; margin:clamp(8px,1.4vw,14px) 0 0; padding:0; list-style:none; }
 .option-list { grid-auto-rows:1fr; }

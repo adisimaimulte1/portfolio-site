@@ -451,6 +451,8 @@ elements.history.addEventListener("click", (event) => {
 });
 
 elements.terminal.addEventListener("click", (event) => {
+  if (usesTouchKeyboard.matches && event.target.closest(".history-entry__output")) return;
+
   if (
     !isPromptHidden() &&
     !event.target.closest("button, a, summary")

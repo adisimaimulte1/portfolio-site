@@ -40,9 +40,9 @@
   font-weight:700;
 }
 .certificate-ticket__action>a { color:inherit; text-decoration:underline; text-underline-offset:5px; transition:transform 220ms ease; }
-.certificate-ticket:not(.is-dismissed) .certificate-ticket__action>a:is(:hover,:focus-visible) { transform:scale(1.08); }
-.certificate-ticket:is(:hover:not(.is-dismissed),:focus-within) { border-color:var(--color-accent); }
-.certificate-ticket:is(:hover:not(.is-dismissed),:focus-within) img { transform:rotate(0) scale(1.04); }
+.certificate-ticket:not(.is-dismissed) .certificate-ticket__action>a:focus-visible { transform:scale(1.08); }
+.certificate-ticket:has(a:focus-visible) { border-color:var(--color-accent); }
+.certificate-ticket:has(a:focus-visible) img { transform:rotate(0) scale(1.04); }
 .certificate-ticket a:focus-visible { outline:2px solid var(--color-accent); outline-offset:4px; }
 
 .certificate-collection {
@@ -51,7 +51,7 @@
 .certificate-collection__heading {
   min-height:44px;
 }
-.certificate-collection__heading:is(:hover,:focus-within),.year-group:has(>.year-group__heading:hover) { border-color:var(--color-accent); }
+.certificate-collection__heading:has(button:focus-visible) { border-color:var(--color-accent); }
 .certificate-collection__stack,.certificate-collection__control { padding:0; border:0; background:none; color:inherit; cursor:pointer; }
 .certificate-collection__heading button:focus-visible { outline:2px solid var(--color-accent); outline-offset:4px; }
 .certificate-collection__stack { position:relative; display:block; width:100%; min-height:44px; aspect-ratio:297/210; }
@@ -67,10 +67,10 @@
   transition:transform 220ms ease;
 }
 .certificate-collection__stack img:first-child:not(:only-child) { transform:translate(-45%,-56%) rotate(6deg); }
-.certificate-collection__heading:is(:hover,:focus-within) .certificate-collection__stack img:last-child { transform:translate(-52%,-43%) rotate(0) scale(1.04); }
-.certificate-collection__heading:is(:hover,:focus-within) .certificate-collection__stack img:first-child:not(:only-child) { transform:translate(-40%,-60%) rotate(9deg); }
+.certificate-collection__heading:has(button:focus-visible) .certificate-collection__stack img:last-child { transform:translate(-52%,-43%) rotate(0) scale(1.04); }
+.certificate-collection__heading:has(button:focus-visible) .certificate-collection__stack img:first-child:not(:only-child) { transform:translate(-40%,-60%) rotate(9deg); }
 .certificate-collection__control { display:inline-flex; align-items:center; gap:8px; text-align:left; text-decoration:underline; text-underline-offset:5px; transition:transform 220ms ease; }
-.certificate-collection__control:is(:hover,:focus-visible) { transform:scale(1.08); }
+.certificate-collection__control:focus-visible { transform:scale(1.08); }
 .certificate-collection__collapse { display:none; }
 .certificate-collection.is-open:not(.is-closing) .certificate-collection__expand { display:none; }
 .certificate-collection.is-open:not(.is-closing) .certificate-collection__collapse { display:inline; }
@@ -213,6 +213,11 @@
 a.contact-item__value:focus-visible { color:var(--color-accent); text-decoration:underline; text-underline-offset:4px; }
 
 @media (hover:hover) {
+  .certificate-ticket:not(.is-dismissed):hover,.certificate-collection__heading:hover,.year-group:has(>.year-group__heading:hover) { border-color:var(--color-accent); }
+  .certificate-ticket:not(.is-dismissed):hover img { transform:rotate(0) scale(1.04); }
+  .certificate-ticket:not(.is-dismissed) .certificate-ticket__action>a:hover,.certificate-collection__control:hover { transform:scale(1.08); }
+  .certificate-collection__heading:hover .certificate-collection__stack img:last-child { transform:translate(-52%,-43%) rotate(0) scale(1.04); }
+  .certificate-collection__heading:hover .certificate-collection__stack img:first-child:not(:only-child) { transform:translate(-40%,-60%) rotate(9deg); }
   .project-collection__heading:hover strong { color:var(--color-accent); }
   .featured-project:hover { border-color:var(--color-accent); transform:none; }
   .project-card__gallery-button:hover { transform:scale(1.08); }
