@@ -5,7 +5,7 @@ import { CONTACTS } from "../data/contact.js";
 import { SKILLS } from "../data/skills.js";
 import { LINUX_HIDDEN_COMMANDS, POWERSHELL_HIDDEN_COMMANDS } from "../data/easter-eggs.js";
 import { setAccentTheme } from "../ui/theme.js";
-import { createAboutOutput, createContactOutput, createErrorOutput, createHelpOutput, createHiddenHelpOutput, createOptionsOutput, createPortfolioOutput, createProjectsOutput, createSkillsOutput } from "../ui/renderers.js";
+import { createAboutOutput, createCertificatesOutput, createContactOutput, createCvOutput, createErrorOutput, createHelpOutput, createHiddenHelpOutput, createOptionsOutput, createPortfolioOutput, createProjectsOutput, createSkillsOutput } from "../ui/renderers.js";
 import { resolveEasterEgg } from "./easter-eggs.js";
 import { getPublicCommands, getShellCommand, parseShellCommand } from "./shells.js";
 
@@ -48,29 +48,7 @@ const OPTIONS = Object.freeze({
     { flag: "--year", alias: "-y", description: "Filter awards by year" },
     { flag: "--competition", alias: "-c", description: "Filter awards by competition" },
     { flag: "--medals", alias: "-m", description: "Show medal-winning results" },
-    { flag: "--team", alias: "-t", description: "Filter by team name or number" },
     { flag: "--search", alias: "-s", description: "Search placements, stages, and categories" }
-  ],
-  skills: [
-    { flag: "--all", alias: "-a", description: "Show all skill areas" },
-    { flag: "--robotics", alias: "-r", description: "Robotics and mechatronics" },
-    { flag: "--software", alias: "-s", description: "Programming and software" },
-    { flag: "--cad", alias: "-c", description: "Design and manufacturing" },
-    { flag: "--marketing", alias: "-m", description: "Visual design and marketing" },
-    { flag: "--leadership", alias: "-l", description: "Leadership and communication" },
-    { flag: "--languages", alias: "-g", description: "Spoken languages" },
-    { flag: "--ai", alias: "-i", description: "How I use AI in projects" }
-  ],
-  contact: [
-    { flag: "--all", alias: "-a", description: "Show every contact method" },
-    { flag: "--email", alias: "-e", description: "Show email address" },
-    { flag: "--phone", alias: "-p", description: "Show phone number" },
-    { flag: "--github", alias: "-g", description: "Open GitHub profile" },
-    { flag: "--instagram", alias: "-i", description: "Open Instagram profile" },
-    { flag: "--reddit", alias: "-r", description: "Open Reddit profile" },
-    { flag: "--spotify", alias: "-s", description: "Open Spotify profile" },
-    { flag: "--discord", alias: "-d", description: "Show Discord details" },
-    { flag: "--social", alias: "", description: "Show every social profile" }
   ],
   theme: [
     { flag: "--light", alias: "-l", description: "Use the orange accent" },
@@ -105,6 +83,8 @@ export function resolveCommand(rawCommand, { isReplay = false, shell = SHELLS.po
     awards: () => resolveAwards(normalizedOption, values),
     skills: () => resolveSkills(normalizedOption),
     contact: () => resolveContact(normalizedOption),
+    certificates: () => createCertificatesOutput(PORTFOLIO_ITEMS),
+    cv: () => createCvOutput(),
     theme: () => resolveTheme(normalizedOption, isReplay)
   };
 
@@ -184,7 +164,7 @@ function resolveAwards(option, values) {
   if (["--medals", "-m"].includes(option)) {
     return createPortfolioOutput(awards.filter(({ title }) => normalizeSearch(title).includes("medal")), "medal results");
   }
-  if (["--team", "-t", "--search", "-s"].includes(option)) {
+  if (["--search", "-s"].includes(option)) {
     const query = normalizeSearch(values.join(" "));
     if (!query) return createOptionError(`awards ${option}`, "Add a search term after the option.");
     const matches = awards.filter((award) => normalizeSearch(`${award.title} ${award.competition} ${award.description}`).includes(query));
@@ -194,20 +174,13 @@ function resolveAwards(option, values) {
 }
 
 function resolveSkills(option) {
-  if (["--all", "-a"].includes(option)) return createSkillsOutput(SKILLS);
-  const aliases = { "-s": "software", "-r": "robotics", "-c": "cad", "-m": "marketing", "-l": "leadership", "-g": "languages", "-i": "ai" };
-  const key = option.startsWith("--") ? option.slice(2) : aliases[option];
-  if (key) return createSkillsOutput(SKILLS.filter((skill) => skill.key === key));
-  return createOptionError(`skills ${option}`, "Type skills to see the available options.");
+  if (!option || ["--all", "-a"].includes(option)) return createSkillsOutput(SKILLS);
+  return createOptionError(`skills ${option}`, "Skills only supports --all (-a), or no option.");
 }
 
 function resolveContact(option) {
-  if (["--all", "-a"].includes(option)) return createContactOutput(CONTACTS);
-  if (option === "--social") return createContactOutput(CONTACTS.filter(({ group }) => group === "social"));
-  const aliases = { "-e": "email", "-p": "phone", "-g": "github", "-i": "instagram", "-r": "reddit", "-s": "spotify", "-d": "discord" };
-  const key = option.startsWith("--") ? option.slice(2) : aliases[option];
-  if (key) return createContactOutput(CONTACTS.filter((contact) => contact.key === key));
-  return createOptionError(`contact ${option}`, "Type contact to see the available options.");
+  if (!option || ["--all", "-a"].includes(option)) return createContactOutput(CONTACTS);
+  return createOptionError(`contact ${option}`, "Contact only supports --all (-a), or no option.");
 }
 
 function resolveTheme(option, isReplay) {

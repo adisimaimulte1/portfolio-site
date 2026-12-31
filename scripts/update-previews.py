@@ -23,6 +23,12 @@ def generate(source):
     if cache.exists():
         record = json.loads(cache.read_text(encoding='utf-8'))
         if all((root / v['src']).exists() for key in ('variants', 'avif') for v in record.get(key, [])):
+            # Identical files share an encoding cache, but their largest WebP
+            # variant must still point at the current source path.
+            if source.suffix.lower() == '.webp' and max(record['width'], record['height']) > max(edges):
+                originals = [variant for variant in record['variants'] if variant['src'].startswith('assets/projects/')]
+                if originals:
+                    originals[-1]['src'] = relative
             return relative, record
     with Image.open(source) as original:
         # MPO camera JPEGs have auxiliary frames, not a timed animation.

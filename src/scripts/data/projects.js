@@ -266,34 +266,6 @@ export const PROJECTS = Object.freeze([
     ]
   },
   {
-    year: 2024,
-    timelineOrder: 3,
-    title: "Modular FLL Robot V2 (SUBMERGED)",
-    id: "fll-v2",
-    categories: ["CAD", "Robotics"],
-    competition: "FLL",
-    summary: "The second iteration of my modular EV3 robot platform, redesigned for the 2024–2025 SUBMERGED FLL season.",
-    details: [
-      "A smaller, easier-to-remove frame improves access, cable management, and matches the team's color identity.",
-      "High-traction wheels and dog gears improve grip, simplify meshing, and reduce drivetrain slippage.",
-      "The modular attachment drive adds a front output for easier connection to 90-degree mechanisms.",
-      "Unused color sensors were removed to reduce clutter and keep the platform focused on systems we actually used."
-    ],
-    tags: ["BrickLink Studio", "FLL", "LEGO Technic", "EV3", "Modular Design"],
-    galleryMode: "cad-contained",
-    media: [
-      "assets/projects/modular_fll_robo_v2/bot2_from_above.webp",
-      "assets/projects/modular_fll_robo_v2/robot1.webp",
-      "assets/projects/modular_fll_robo_v2/robot2.webp"
-    ],
-    links: [
-      { label: "Open interactive 3D viewer", href: "viewer.html?model=submerged", resourceType: "preview" },
-      { label: "View building instructions", href: "assets/projects/modular_fll_robo_v2/bot_2024-2025.pdf", resourceType: "instructions" },
-      { label: "Download BrickLink Studio CAD", href: "assets/projects/modular_fll_robo_v2/bot_2024-2025.io", download: true, resourceType: "download" },
-      { label: "Download Collada model", href: "assets/projects/modular_fll_robo_v2/bot_2024-2025.dae", download: true, resourceType: "download" }
-    ]
-  },
-  {
     year: 2025,
     timelineOrder: 1,
     title: "Optima",
@@ -320,6 +292,59 @@ export const PROJECTS = Object.freeze([
       { label: "App & links", href: "https://linktr.ee/optima_app" },
       { label: "Watch app trailer", href: "https://drive.google.com/file/d/1UxKEoCmoET1405pZGEnVEB09r7WJEPUo/view?usp=drive_link" },
       { label: "Watch live rap performance", href: "https://drive.google.com/file/d/1rcYIVWg3zZmHrv7SSAmstxHcCx2FQFiL/view?usp=drive_link" }
+    ]
+  },
+  {
+    year: 2024,
+    timelineOrder: 4,
+    title: "Desktop CNC",
+    id: "desktop-cnc",
+    categories: ["CAD", "Mechanical Design", "Manufacturing"],
+    competition: "Personal project",
+    summary: "I designed this three-axis CNC router to fit inside an enclosed shelf at home. The shelf’s width, depth, and height set the limits for the frame and the travel of each axis.",
+    details: [
+      "Each axis has a homing sensor so the machine can return to a known starting position.",
+      "The cutting head holds a Makita router and a vacuum hose mount for collecting dust at the cutter.",
+      "An aluminum extrusion base supports an MDF bed where I can secure the workpiece.",
+      "Stepper motors drive the axes through pulleys, belts, and lead screws. I designed 3D-printed mounts for the assembly."
+    ],
+    tags: ["Fusion 360", "CAD", "CNC", "Makita", "Stepper Motors", "Lead Screws", "3D Printing", "Manufacturing"],
+    galleryMode: "cad",
+    media: [
+      "assets/projects/desktop_cnc/Desktop_CNC_1.webp",
+      "assets/projects/desktop_cnc/Desktop_CNC_2.webp",
+      "assets/projects/desktop_cnc/Desktop_CNC_3.webp"
+    ],
+    links: [
+      { label: "View Fusion 360 CAD", href: "https://a360.co/3XXpKDX", resourceType: "preview" }
+    ]
+  },
+  {
+    year: 2024,
+    timelineOrder: 3,
+    title: "Modular FLL Robot V2 (SUBMERGED)",
+    id: "fll-v2",
+    categories: ["CAD", "Robotics"],
+    competition: "FLL",
+    summary: "The second iteration of my modular EV3 robot platform, redesigned for the 2024–2025 SUBMERGED FLL season.",
+    details: [
+      "A smaller, easier-to-remove frame improves access, cable management, and matches the team's color identity.",
+      "High-traction wheels and dog gears improve grip, simplify meshing, and reduce drivetrain slippage.",
+      "The modular attachment drive adds a front output for easier connection to 90-degree mechanisms.",
+      "Unused color sensors were removed to reduce clutter and keep the platform focused on systems we actually used."
+    ],
+    tags: ["BrickLink Studio", "FLL", "LEGO Technic", "EV3", "Modular Design"],
+    galleryMode: "cad-contained",
+    media: [
+      "assets/projects/modular_fll_robo_v2/bot2_from_above.webp",
+      "assets/projects/modular_fll_robo_v2/robot1.webp",
+      "assets/projects/modular_fll_robo_v2/robot2.webp"
+    ],
+    links: [
+      { label: "Open interactive 3D viewer", href: "viewer.html?model=submerged", resourceType: "preview" },
+      { label: "View building instructions", href: "assets/projects/modular_fll_robo_v2/bot_2024-2025.pdf", resourceType: "instructions" },
+      { label: "Download BrickLink Studio CAD", href: "assets/projects/modular_fll_robo_v2/bot_2024-2025.io", download: true, resourceType: "download" },
+      { label: "Download Collada model", href: "assets/projects/modular_fll_robo_v2/bot_2024-2025.dae", download: true, resourceType: "download" }
     ]
   },
   {
@@ -373,6 +398,7 @@ export const PROJECTS = Object.freeze([
       { label: "Omega Core YouTube", href: "https://www.youtube.com/@omegacoreFLL" },
       { label: "Omega Core Linktree", href: "https://linktr.ee/omega.core" },
       { label: "Omega Core GitHub", href: "https://github.com/omegacoreFLL" },
+      { label: "Press coverage · National awards & technical mentorship", href: "https://eziarultau.ro/featured/doua-premii-pentru-sincaisti-la-etapa-nationala-a-first-lego-league" },
       { label: "View complete design archive", href: "https://drive.google.com/drive/folders/1Ql8cahU1SJMGEIIZcjv7rvbLHZxEohWd?usp=drive_link" }
     ]
   },

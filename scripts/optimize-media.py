@@ -79,7 +79,7 @@ if __name__ == '__main__':
     parser.add_argument('kind', choices=['images', 'videos'])
     args = parser.parse_args()
     suffixes = {'.jpg', '.jpeg', '.png'} if args.kind == 'images' else {'.mp4'}
-    sources = [p for p in (ROOT/'assets/projects').rglob('*') if p.is_file() and p.suffix.lower() in suffixes]
+    sources = [p for p in (ROOT/'assets').rglob('*') if p.is_file() and p.suffix.lower() in suffixes]
     records = []
     with ThreadPoolExecutor(max_workers=4 if args.kind == 'images' else 3) as pool:
         jobs = [pool.submit(image if args.kind == 'images' else video, p) for p in sources]
@@ -88,7 +88,7 @@ if __name__ == '__main__':
             (CACHE/f'{args.kind}.json').write_text(json.dumps(records, indent=2))
             print(f'{args.kind}: {len(records)}/{len(sources)}; {records[-1][2]/1e6:.1f} -> {records[-1][3]/1e6:.2f} MB', flush=True)
     if args.kind == 'images':
-        for source in [*ROOT.glob('*.html'), *ROOT.joinpath('src').rglob('*.js'), *ROOT.joinpath('src').rglob('*.css')]:
+        for source in [*ROOT.glob('*.html'), *ROOT.glob('*.md'), *ROOT.joinpath('src').rglob('*.js'), *ROOT.joinpath('src').rglob('*.css')]:
             text = source.read_text(encoding='utf-8-sig')
             updated = text
             for old, new, _, _ in records:

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icons/site-icon.png" width="112" alt="Adrian Contraș portfolio icon">
+<img src="assets/icons/site-icon.webp" width="112" alt="Adrian Contraș portfolio icon">
 
 # Interactive Terminal Portfolio
 
@@ -37,6 +37,7 @@ The terminal provides access to:
 * $\color{#F56600}{\textsf{Projects}}$ from robotics, software, CAD and other fields.
 * $\color{#F56600}{\textsf{Awards}}$ from competitions throughout the years.
 * $\color{#F56600}{\textsf{Skills}}$ developed through practical work and team experience.
+* $\color{#F56600}{\textsf{Certificates}}$ and a concise on-site CV.
 * $\color{#F56600}{\textsf{Project galleries}}$ with screenshots, renders, videos and presentations.
 * $\color{#F56600}{\textsf{Interactive 3D previews}}$ for supported CAD projects.
 * $\color{#F56600}{\textsf{Documentation and files}}$ connected to each project.
@@ -54,6 +55,8 @@ about
 projects
 awards
 skills
+certificates
+cv
 contact
 theme
 clear
@@ -67,10 +70,15 @@ projects --year 2026
 projects --category software
 projects --competition infoeducatie
 awards --medals
+skills --all
 contact --all
 ```
 
 Use `↑` and `↓` to navigate recent commands.
+
+### Updating the CV
+
+Replace `assets/adrian-contras-cv.pdf` with a single portrait A4 page. Run `python scripts/update-cv.py` with PyMuPDF and Pillow installed, then publish the PDF and its generated WebP preview together.
 
 ## The work
 

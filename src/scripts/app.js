@@ -4,6 +4,7 @@ import { clearEntries, clearTerminalClearedState, loadEntries, loadScrollPositio
 import { resolveCommand } from "./terminal/commands.js";
 import { createCommandEntry } from "./ui/renderers.js";
 import { prepareReveal } from "./ui/reveal.js";
+import { createScrollFollower, scrollInstantly } from "./ui/scroll.js";
 import { initializeTheme } from "./ui/theme.js";
 import { getPromptHtml, getShellCommand, loadShell, saveShell } from "./terminal/shells.js";
 
@@ -27,11 +28,9 @@ let currentShell = loadShell();
 let previousInputLength = elements.input.value.length;
 
 let inputScrollStarted = false;
-let inputScrollAnimationFrame = null;
-let inputScrollStartTime = null;
-let inputScrollStartPosition = 0;
-let inputScrollPreviousBehavior = null;
+let inputScrollTask = null;
 let inputScrollCompletion = null;
+const inputScroller = createScrollFollower(() => document.documentElement.scrollHeight);
 
 const usesTouchKeyboard = window.matchMedia("(hover: none) and (pointer: coarse)");
 usesTouchKeyboard.addEventListener("change", updateIdleCaret);
@@ -43,16 +42,21 @@ if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 initializeTerminal();
 
-let scrollSaveFrame;
+let scrollSaveTimer;
 
 window.addEventListener(
   "scroll",
   () => {
-    cancelAnimationFrame(scrollSaveFrame);
-    scrollSaveFrame = requestAnimationFrame(() => saveScrollPosition(window.scrollY));
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = setTimeout(() => saveScrollPosition(window.scrollY), 150);
   },
   { passive: true }
 );
+
+window.addEventListener("pagehide", () => {
+  clearTimeout(scrollSaveTimer);
+  saveScrollPosition(window.scrollY);
+});
 
 elements.form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -224,85 +228,31 @@ function followInputToPageEnd() {
     return;
   }
 
-  if (inputScrollStarted) {
-    if (inputScrollAnimationFrame === null) {
-      jumpToPageEnd();
-    }
-    return;
+  if (!inputScrollStarted) {
+    inputScrollStarted = true;
+    window.visualViewport?.addEventListener("resize", settleInputAfterViewportResize);
   }
 
-  inputScrollStarted = true;
-  inputScrollStartTime = null;
-  inputScrollStartPosition = window.scrollY;
-
-  inputScrollPreviousBehavior =
-    document.documentElement.style.scrollBehavior;
-
-  document.documentElement.style.scrollBehavior = "auto";
-
-  window.visualViewport?.addEventListener(
-    "resize",
-    settleInputAfterViewportResize
-  );
-
+  if (inputScrollTask) return;
   lockScrollInput();
-
-  inputScrollAnimationFrame = requestAnimationFrame(advanceInputScroll);
-}
-
-function advanceInputScroll(timestamp) {
-  if (!inputScrollStarted) return;
-
-  inputScrollStartTime ??= timestamp;
-
-  const progress = Math.min(
-    1,
-    (timestamp - inputScrollStartTime) / AUTO_SCROLL.inputDuration
-  );
-
-  const easedProgress = 1 - (1 - progress) ** 3;
-
-  const destination = Math.max(
-    0,
-    document.documentElement.scrollHeight - window.innerHeight
-  );
-
-  jumpToPosition(
-    inputScrollStartPosition +
-      (destination - inputScrollStartPosition) * easedProgress
-  );
-
-  if (progress < 1) {
-    inputScrollAnimationFrame = requestAnimationFrame(advanceInputScroll);
-  } else {
-    jumpToPosition(destination);
-
-    inputScrollAnimationFrame = null;
-
+  const task = inputScroller.follow();
+  inputScrollTask = task;
+  task.then(() => {
+    if (inputScrollTask !== task) return;
+    inputScrollTask = null;
     unlockScrollInput();
 
     const completion = inputScrollCompletion;
     inputScrollCompletion = null;
-
     completion?.();
-  }
+  });
 }
 
 function resetInputScroll() {
   inputScrollStarted = false;
-  inputScrollStartTime = null;
-
-  cancelAnimationFrame(inputScrollAnimationFrame);
-  inputScrollAnimationFrame = null;
-
+  inputScrollTask = null;
   inputScrollCompletion = null;
-
-  if (inputScrollPreviousBehavior !== null) {
-    document.documentElement.style.scrollBehavior =
-      inputScrollPreviousBehavior;
-
-    inputScrollPreviousBehavior = null;
-  }
+  inputScroller.stop();
 
   window.visualViewport?.removeEventListener(
     "resize",
@@ -313,12 +263,7 @@ function resetInputScroll() {
 }
 
 function settleInputAfterViewportResize() {
-  if (
-    inputScrollStarted &&
-    inputScrollAnimationFrame === null
-  ) {
-    jumpToPageEnd();
-  }
+  if (inputScrollStarted) followInputToPageEnd();
 }
 
 function blockPointerScroll(event) {
@@ -326,13 +271,14 @@ function blockPointerScroll(event) {
 }
 
 function blockKeyboardScroll(event) {
-  if (!SCROLLING_KEYS.has(event.key)) return;
+  if (event.target === elements.input || !SCROLLING_KEYS.has(event.key)) return;
 
   event.preventDefault();
   event.stopPropagation();
 }
 
 function lockScrollInput() {
+  document.documentElement.classList.add("is-auto-scrolling");
   window.addEventListener("wheel", blockPointerScroll, {
     passive: false
   });
@@ -345,17 +291,10 @@ function lockScrollInput() {
 }
 
 function unlockScrollInput() {
+  document.documentElement.classList.remove("is-auto-scrolling");
   window.removeEventListener("wheel", blockPointerScroll);
   window.removeEventListener("touchmove", blockPointerScroll);
   window.removeEventListener("keydown", blockKeyboardScroll, true);
-}
-
-function jumpToPageEnd() {
-  jumpToPosition(document.documentElement.scrollHeight);
-}
-
-function jumpToPosition(position) {
-  window.scrollTo(0, position);
 }
 
 function updateIdleCaret() {
@@ -380,7 +319,108 @@ commandInputObserver.observe(elements.input, {
   box: "content-box"
 });
 
+const collectionAnimations = new WeakMap();
+
+function toggleCollection(collection) {
+  const list = collection.querySelector(".project-list, .certificate-collection__content, .year-group__entries");
+  const isCertificate = collection.matches(".certificate-collection");
+  const isOpen = isCertificate ? !list.hidden : collection.open;
+
+  function setOpen(open) {
+    if (isCertificate) {
+      collection.classList.toggle("is-open", open);
+      list.hidden = !open;
+    } else {
+      collection.open = open;
+    }
+  }
+
+  const active = collectionAnimations.get(collection);
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const opening = active ? active.playbackRate < 0 : !isOpen;
+    active?.cancel();
+    collectionAnimations.delete(collection);
+    collection.classList.remove("is-closing");
+    setOpen(opening);
+    return;
+  }
+
+  if (active) {
+    active.reverse();
+    collection.classList.toggle("is-closing");
+    return;
+  }
+
+  const expanding = !isOpen;
+  setOpen(true);
+  collection.classList.toggle("is-closing", !expanding);
+  const height = list.getBoundingClientRect().height;
+  const duration = Math.min(650, 400 + height / 30);
+  const animation = list.animate(
+    [{ height: "0px" }, { height: `${height}px` }],
+    { duration, easing: "cubic-bezier(.42,0,.24,1)", fill: "both" }
+  );
+  if (!expanding) animation.reverse();
+  collectionAnimations.set(collection, animation);
+  animation.onfinish = () => {
+    if (collectionAnimations.get(collection) !== animation) return;
+    setOpen(animation.playbackRate > 0);
+    collection.classList.remove("is-closing");
+    animation.cancel();
+    collectionAnimations.delete(collection);
+  };
+}
+
+elements.history.addEventListener("keydown", (event) => {
+  if (event.target.matches(".project-collection__heading") && ["Enter", " "].includes(event.key)) {
+    event.preventDefault();
+  }
+});
+
 elements.history.addEventListener("click", (event) => {
+  const certificateLink = event.target.closest(".certificate-ticket a");
+  if (certificateLink) {
+    const ticket = certificateLink.closest(".certificate-ticket");
+    certificateLink.blur();
+    if (ticket.matches(":hover")) {
+      ticket.classList.add("is-dismissed");
+      ticket.addEventListener("pointerleave", () => ticket.classList.remove("is-dismissed"), { once: true });
+    }
+    return;
+  }
+
+  const certificateToggle = event.target.closest(".certificate-collection__stack, .certificate-collection__control");
+  if (certificateToggle) {
+    const collection = certificateToggle.closest(".certificate-collection");
+    toggleCollection(collection);
+    const expanded = collection.matches(".is-open:not(.is-closing)");
+    for (const control of collection.querySelectorAll(".certificate-collection__heading button")) {
+      control.setAttribute("aria-expanded", String(expanded));
+    }
+    return;
+  }
+
+  const heading = event.target.closest(".project-collection__heading, .year-group__heading");
+  if (heading) {
+    event.preventDefault();
+    toggleCollection(heading.closest("details"));
+    return;
+  }
+
+  const featured = event.target.closest("[data-project]");
+  if (featured) {
+    const output = featured.closest(".history-entry__output");
+    const card = output.querySelector(`[data-project-id="${featured.dataset.project}"]`);
+    const collection = card.closest("details");
+    collectionAnimations.get(collection)?.cancel();
+    collectionAnimations.delete(collection);
+    collection.classList.remove("is-closing");
+    collection.open = true;
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "start" });
+    return;
+  }
+
   const button = event.target.closest("[data-command]");
 
   if (!button || isPromptHidden()) return;
@@ -413,7 +453,7 @@ elements.history.addEventListener("click", (event) => {
 elements.terminal.addEventListener("click", (event) => {
   if (
     !isPromptHidden() &&
-    !event.target.closest("button, a")
+    !event.target.closest("button, a, summary")
   ) {
     elements.input.focus({
       preventScroll: true
@@ -469,7 +509,7 @@ async function renderEntry(entryRecord, html, options = {}) {
 
   if (restorePosition) {
     requestAnimationFrame(() => {
-      window.scrollTo(0, restoredScrollPosition);
+      scrollInstantly(restoredScrollPosition);
     });
   }
 
@@ -539,15 +579,16 @@ function isPromptHidden() {
 }
 
 function resetTerminalViewport() {
-  cancelAnimationFrame(scrollSaveFrame);
+  clearTimeout(scrollSaveTimer);
 
   saveScrollPosition(0);
 
   const resetScroll = () => {
+    if (entries.length || elements.input.value) return;
     window.scrollTo({
       top: 0,
       left: 0,
-      behavior: "auto"
+      behavior: "instant"
     });
   };
 
@@ -583,341 +624,42 @@ function resetTerminalViewport() {
   }, 500);
 }
 
-function followOutputNaturally(
-  output,
-  revealPromise
-) {
-  return new Promise((resolve) => {
-    const images = [
-      ...output.querySelectorAll("img")
-    ];
+async function followOutputNaturally(output, revealPromise) {
+  let latestTarget = null;
+  let finished = false;
 
-    let latestTarget = null;
-    let scrollDestination = window.scrollY;
-    let scrollWorker = null;
+  const scroller = createScrollFollower(() => {
+    if (finished) return document.documentElement.scrollHeight;
+    if (!latestTarget) return window.scrollY;
 
-    lockScrollInput();
-
-    function getMaximumScroll() {
-      return Math.max(
-        0,
-        document.documentElement.scrollHeight -
-          window.innerHeight
-      );
-    }
-
-    function queueScroll(destination) {
-      const maximumScroll =
-        getMaximumScroll();
-
-      scrollDestination = Math.max(
-        Math.min(
-          scrollDestination,
-          maximumScroll
-        ),
-        Math.min(
-          destination,
-          maximumScroll
-        )
-      );
-
-      if (!scrollWorker) {
-        scrollWorker = runScrollQueue().finally(
-          () => {
-            scrollWorker = null;
-
-            scrollDestination = Math.min(
-              scrollDestination,
-              getMaximumScroll()
-            );
-
-            if (
-              scrollDestination >
-              window.scrollY +
-                AUTO_SCROLL.positionTolerance
-            ) {
-              queueScroll(
-                scrollDestination
-              );
-            }
-          }
-        );
-      }
-
-      return scrollWorker;
-    }
-
-    async function runScrollQueue() {
-      while (true) {
-        const maximumScroll =
-          getMaximumScroll();
-
-        scrollDestination = Math.min(
-          scrollDestination,
-          maximumScroll
-        );
-
-        if (
-          scrollDestination <=
-          window.scrollY +
-            AUTO_SCROLL.positionTolerance
-        ) {
-          return;
-        }
-
-        const commandedDestination =
-          Math.min(
-            scrollDestination,
-            maximumScroll
-          );
-
-        if (
-          commandedDestination <=
-          window.scrollY +
-            AUTO_SCROLL.positionTolerance
-        ) {
-          return;
-        }
-
-        window.scrollTo({
-          top: commandedDestination,
-          behavior: "smooth"
-        });
-
-        await waitForScroll(
-          commandedDestination
-        );
-      }
-    }
-
-    function followTarget(target) {
-      if (!target) return;
-
-      const viewportBottom =
-        window.innerHeight -
-        AUTO_SCROLL.viewportMargin;
-
-      const targetBottom =
-        window.scrollY +
-        target.getBoundingClientRect().bottom;
-
-      queueScroll(
-        targetBottom - viewportBottom
-      );
-    }
-
-    function handleRevealStart(event) {
-      if (
-        event.animationName !==
-          "terminal-reveal" ||
-        !event.target.classList.contains(
-          "reveal-line"
-        )
-      ) {
-        return;
-      }
-
-      if (
-        !endsRenderedRow(
-          event.target
-        )
-      ) {
-        return;
-      }
-
-      latestTarget =
-        event.target;
-
-      followTarget(
-        latestTarget
-      );
-    }
-
-    output.addEventListener(
-      "animationstart",
-      handleRevealStart
-    );
-
-    Promise.allSettled([
-      revealPromise,
-      waitForImages(
-        images,
-        () =>
-          followTarget(
-            latestTarget
-          )
-      )
-    ]).then(async () => {
-      output.removeEventListener(
-        "animationstart",
-        handleRevealStart
-      );
-
-      await queueScroll(
-        document.documentElement.scrollHeight
-      );
-
-      unlockScrollInput();
-
-      resolve();
-    });
+    const bottom = window.scrollY + latestTarget.getBoundingClientRect().bottom;
+    return Math.max(window.scrollY, bottom - window.innerHeight + AUTO_SCROLL.viewportMargin);
   });
-}
 
-function waitForScroll(destination) {
-  return new Promise((resolve) => {
-    let previousPosition =
-      window.scrollY;
-
-    let stableFrames = 0;
-    let movementStarted = false;
-    let frames = 0;
-
-    function checkPosition() {
-      frames += 1;
-
-      const position =
-        window.scrollY;
-
-      const movement =
-        Math.abs(
-          position -
-            previousPosition
-        );
-
-      if (
-        movement >
-        AUTO_SCROLL.movementTolerance
-      ) {
-        movementStarted = true;
-      }
-
-      stableFrames =
-        movement <
-        AUTO_SCROLL.movementTolerance
-          ? stableFrames + 1
-          : 0;
-
-      previousPosition =
-        position;
-
-      const maximumScroll =
-        Math.max(
-          0,
-          document.documentElement
-            .scrollHeight -
-            window.innerHeight
-        );
-
-      const reachableDestination =
-        Math.min(
-          destination,
-          maximumScroll
-        );
-
-      const reachedDestination =
-        Math.abs(
-          reachableDestination -
-            position
-        ) <=
-        AUTO_SCROLL.positionTolerance;
-
-      const settled =
-        movementStarted &&
-        stableFrames >=
-          AUTO_SCROLL.settledFrameCount;
-
-      if (
-        reachedDestination ||
-        settled ||
-        frames >=
-          AUTO_SCROLL.maximumFrameCount
-      ) {
-        resolve();
-      } else {
-        requestAnimationFrame(
-          checkPosition
-        );
-      }
-    }
-
-    requestAnimationFrame(
-      checkPosition
-    );
-  });
-}
-
-function endsRenderedRow(target) {
-  if (
-    !target.matches(
-      ".project-gallery > a, .project-links > a"
-    )
-  ) {
-    return true;
+  function handleRevealStart(event) {
+    if (event.animationName !== "terminal-reveal" || !event.target.classList.contains("reveal-line")) return;
+    latestTarget = event.target;
+    scroller.follow();
   }
 
-  const nextItem =
-    target.nextElementSibling;
+  // Visible media can load immediately; collapsed collections retain lazy loading.
+  // Their reserved dimensions let the reveal and scroll finish independently of decoding.
+  output.querySelectorAll("img:not(details:not([open]) img, [hidden] img)").forEach((image) => {
+    image.loading = "eager";
+  });
 
-  return (
-    !nextItem ||
-    nextItem.offsetTop !==
-      target.offsetTop
-  );
-}
+  lockScrollInput();
+  output.addEventListener("animationstart", handleRevealStart);
 
-function waitForImages(
-  images,
-  onLoad
-) {
-  return Promise.all(
-    images.map((image) => {
-      image.loading = "eager";
-
-      if (image.complete) {
-        return Promise.resolve();
-      }
-
-      return new Promise(
-        (resolve) => {
-          const settle = (
-            event
-          ) => {
-            image.removeEventListener(
-              "load",
-              settle
-            );
-
-            image.removeEventListener(
-              "error",
-              settle
-            );
-
-            if (
-              event.type ===
-              "load"
-            ) {
-              onLoad(
-                image
-              );
-            }
-
-            resolve();
-          };
-
-          image.addEventListener(
-            "load",
-            settle
-          );
-
-          image.addEventListener(
-            "error",
-            settle
-          );
-        }
-      );
-    })
-  );
+  try {
+    await revealPromise;
+    finished = true;
+    await scroller.follow();
+  } finally {
+    output.removeEventListener("animationstart", handleRevealStart);
+    scroller.stop();
+    unlockScrollInput();
+  }
 }
 
 function revealHint() {

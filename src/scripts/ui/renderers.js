@@ -11,6 +11,13 @@ const FEATURED_PROJECTS = Object.freeze({
   "pythfinder": "2nd Place & Gold Medal · InfoEducație 2024"
 });
 
+const PROJECT_GROUPS = Object.freeze([
+  { id: "ftc", title: "FTC CAD & Robotics", description: "Competition robots and standalone mechanical designs from the FTC CAD archive.", matches: ({ competition }) => competition === "FTC" },
+  { id: "fll", title: "FLL Robotics & Design", description: "FLL robot platforms, motion planning, and team identity work.", matches: ({ competition }) => competition === "FLL" },
+  { id: "infoeducatie", title: "InfoEducație Projects", description: "Award-winning software products built for national competition.", matches: ({ competition }) => competition === "InfoEducație" },
+  { id: "independent", title: "Independent Projects", description: "Personal software, machines, and experiments developed outside competitions.", matches: () => true }
+]);
+
 export function createCommandEntry(rawCommand, outputHtml, shell) {
   const entry = document.createElement("section");
   entry.className = "history-entry";
@@ -30,7 +37,7 @@ export function createCommandEntry(rawCommand, outputHtml, shell) {
 }
 
 export function createHelpOutput(commands) {
-  return `<p class="help-intro">Choose a command below to place it in the prompt, then press <strong>Enter</strong> to run it. Some commands prefer to remain hidden.</p>
+  return `<p class="help-intro">Choose a command below to place it in the prompt, then press <strong>Enter</strong> to run it. Some commands prefer to remain <strong>--hidden</strong>.</p>
     <ul class="command-list">${commands.map(({ name, description }) => `
       <li><button class="command-button" type="button" data-command="${name}"><span class="command-button__name">${name}</span><span class="command-button__description">${description}</span></button></li>`).join("")}
     </ul>`;
@@ -77,6 +84,89 @@ export function createSkillsOutput(skills) {
   </div>`;
 }
 
+export function createCvOutput() {
+  const cv = "assets/adrian-contras-cv";
+  return `<div class="cv-preview">
+    <p class="cv-preview__intro">This document is the best possible <strong class="accent">summary</strong> for my hudge portfolio site:</p>
+    <a class="cv-preview__page" href="${cv}.pdf" target="_blank" rel="noreferrer">
+      <img src="${cv}.webp" width="1640" height="2123" alt="Open Adrian Contraș’s CV as a PDF in a new tab" decoding="async">
+    </a>
+    <div class="cv-preview__links">
+      <a href="${cv}.pdf" target="_blank" rel="noreferrer">Open in new tab ↗</a>
+      <a href="${cv}.pdf" download>Download PDF ↓</a>
+    </div>
+  </div>`;
+}
+
+export function createCertificatesOutput(items) {
+  const certificates = items.filter(({ type }) => type === "Certificate")
+    .sort((a, b) => b.issued.localeCompare(a.issued) || (b.priority ?? 0) - (a.priority ?? 0));
+  if (!certificates.length) return `<p class="empty-output">No certificates have been added yet.</p>`;
+
+  const groups = new Map();
+  for (const certificate of certificates) {
+    const key = certificate.collection ?? certificate.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(certificate);
+  }
+
+  return `<ul class="certificate-list">${[...groups.values()].map((group) =>
+    group[0].collection ? createCertificateCollection(group) : createCertificateTicket(group[0])
+  ).join("")}</ul>`;
+}
+
+function createCertificateCollection(certificates) {
+  const { collection, competition } = certificates[0];
+  const previews = certificates.slice(0, 2);
+  const firstDate = new Date(certificates.at(-1).issued);
+  const lastDate = new Date(certificates[0].issued);
+  const dateFormatter = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+  const dateRange = dateFormatter.formatRange(firstDate, lastDate);
+  return `<li class="certificate-entry">
+    <div class="certificate-collection">
+      <div class="certificate-collection__heading">
+        <button type="button" class="certificate-collection__stack" aria-label="${collection} certificates" aria-expanded="false">
+          ${previews.map(({ documents: [preview] }) => `<img src="${preview.src}" width="${preview.width ?? 1489}" height="${preview.height ?? 2105}" alt="" loading="lazy" decoding="async">`).join("")}
+        </button>
+        <span class="certificate-ticket__body">
+          <span class="certificate-ticket__issuer">${competition}</span>
+          <strong>${collection} (${certificates.length})</strong>
+          <span class="certificate-collection__date">${dateRange}</span>
+        </span>
+        <span class="certificate-ticket__action">
+          <button type="button" class="certificate-collection__control" aria-expanded="false">
+            <span class="certificate-collection__expand">View certificates ↗</span>
+            <span class="certificate-collection__collapse">Hide certificates ↗</span>
+          </button>
+        </span>
+      </div>
+      <div class="certificate-collection__content" hidden>
+        <ul class="certificate-collection__list">${certificates.map(createCertificateTicket).join("")}</ul>
+      </div>
+    </div>
+  </li>`;
+}
+
+function createCertificateTicket({ id, title, competition, issued, documents }) {
+  const url = `award.html?award=${encodeURIComponent(id)}`;
+  const preview = documents[0];
+  const width = preview.width ?? 1489;
+  const height = preview.height ?? 2105;
+  return `<li class="certificate-entry certificate-ticket">
+      <a href="${url}" target="_blank" rel="noreferrer">
+        <img src="${preview.src}" width="${width}" height="${height}" alt="View ${title} certificate" loading="lazy" decoding="async">
+      </a>
+      <span class="certificate-ticket__body">
+        <span class="certificate-ticket__issuer">${competition}</span>
+        <strong>${title}</strong>
+        <time datetime="${issued}">${new Date(issued).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "UTC" })}</time>
+      </span>
+      <span class="certificate-ticket__action">
+        <a href="${url}" target="_blank" rel="noreferrer" aria-label="View certificate for ${title}">View certificate ↗</a>
+      </span>
+    </li>`;
+}
+
 export function createOptionsOutput(command, options) {
   return `<p class="help-intro">Choose an option for <strong class="accent">${command}</strong>:</p>
     <ul class="command-list option-list">${options.map(({ flag, alias, description }) => `
@@ -92,19 +182,26 @@ export function createPortfolioOutput(items, label) {
     return result;
   }, {});
 
-  return `<div class="work-groups">${Object.keys(groups).sort((a, b) => b - a).map((year) => `
-    <section class="year-group">
-      <h2 class="year-group__year">${year}</h2>
-      <div class="year-group__entries">${groups[year].map((item) => `
+  return `<div class="work-groups">${Object.keys(groups).sort((a, b) => b - a).map((year) => {
+    const awards = groups[year];
+    const summary = [...new Set(awards.map(({ competition }) => competition))].join(" · ");
+
+    return `<details class="year-group">
+      <summary class="year-group__heading">
+        <strong class="year-group__year">${year}</strong>
+        <span class="year-group__description">${summary}</span>
+        <span class="year-group__count">${awards.length} ${awards.length === 1 ? "award" : "awards"}</span>
+      </summary>
+      <div class="year-group__entries">${awards.map((item) => `
         <article class="work-card">
           <p class="work-card__competition">${item.competition}</p>
           <div><h3 class="work-card__title">${item.title}</h3><p class="work-card__description">${item.description}</p></div>
           <div class="work-card__badges">
             ${item.documents?.length ? `<a class="project-card__status project-card__gallery-button work-card__diploma-button" href="award.html?award=${encodeURIComponent(item.id)}" target="_blank" rel="noreferrer">Diploma ↗</a>` : ""}
-            <span class="project-card__status work-card__type">${item.type}</span>
           </div>
         </article>`).join("")}</div>
-    </section>`).join("")}</div>`;
+    </details>`;
+  }).join("")}</div>`;
 }
 
 export function createProjectsOutput(projects, label = "projects", { showFeatured = false } = {}) {
@@ -115,22 +212,38 @@ export function createProjectsOutput(projects, label = "projects", { showFeature
     ? orderedProjects.filter(({ id }) => FEATURED_PROJECTS[id]).slice(0, 4)
     : [];
   const featuredOutput = featuredProjects.length > 1 ? `
-    <section class="featured-projects" aria-labelledby="featured-projects-title">
+    <section class="featured-projects" aria-label="Selected work">
       <div class="featured-projects__heading">
         <p class="featured-projects__eyebrow">Selected work</p>
-        <h2 id="featured-projects-title">Start here</h2>
       </div>
       <div class="featured-projects__grid">
-        ${featuredProjects.map((project) => `<a class="featured-project" href="#project-${project.id}">
+        ${featuredProjects.map((project) => `<button type="button" class="featured-project" data-project="${project.id}">
           <span class="featured-project__meta">${project.year} · ${project.competition}</span>
           <strong>${project.title}</strong>
           <span>${FEATURED_PROJECTS[project.id]}</span>
-        </a>`).join("")}
+        </button>`).join("")}
       </div>
     </section>` : "";
 
-  return `${featuredOutput}<div class="project-list">${orderedProjects.map((project) => `
-    <article class="project-card${FEATURED_PROJECTS[project.id] ? " project-card--featured" : ""}" id="project-${project.id}">
+  const collections = PROJECT_GROUPS.map((group) => ({ ...group, projects: [] }));
+  for (const project of orderedProjects) {
+    collections.find((group) => group.matches(project)).projects.push(project);
+  }
+  const groupedProjects = collections.filter((group) => group.projects.length);
+
+  return `${featuredOutput}<div class="project-collections">${groupedProjects.map((group, groupIndex) => `
+    <details class="project-collection">
+      <summary class="project-collection__heading" tabindex="-1">
+        <span class="project-collection__index" aria-hidden="true">${String(groupIndex + 1).padStart(2, "0")}</span>
+        <span><strong>${group.title}</strong><span class="project-collection__description">${group.description}</span></span>
+        <span class="project-collection__count">${group.projects.length} ${group.projects.length === 1 ? "project" : "projects"}</span>
+      </summary>
+      <div class="project-list">${group.projects.map((project) => createProjectCard(project)).join("")}</div>
+    </details>`).join("")}</div>`;
+}
+
+function createProjectCard(project) {
+  return `<article class="project-card${FEATURED_PROJECTS[project.id] ? " project-card--featured" : ""}" data-project-id="${project.id}" tabindex="-1">
       <header class="project-card__header">
         <div><p class="project-card__meta">${project.year} · ${project.competition} · ${project.categories.join(" · ")}</p><h2 class="project-card__title">${project.title}</h2></div>
         <div class="project-card__badges">
@@ -147,12 +260,16 @@ export function createProjectsOutput(projects, label = "projects", { showFeature
         <p>${project.campaign.summary}</p>
         <ul>${project.campaign.details.map((detail) => `<li>${detail}</li>`).join("")}</ul>
       </aside>` : ""}
-      ${project.media.length ? `<div class="project-gallery project-gallery--${project.galleryMode || "square-static"}${project.galleryModifier ? ` project-gallery--${project.galleryModifier}` : ""}">${project.media.map((source, index) => `<a href="${source}" target="_blank" rel="noreferrer"><img src="${PREVIEWS[source]?.src || source}" alt="${project.title} project image ${index + 1}" loading="lazy" decoding="async"></a>`).join("")}</div>` : ""}
+      ${project.media.length ? `<div class="project-gallery project-gallery--${project.galleryMode || "square-static"}${project.galleryModifier ? ` project-gallery--${project.galleryModifier}` : ""}">${project.media.map((source, index) => {
+        const preview = PREVIEWS[source];
+        const dimensions = preview?.width && preview?.height ? ` width="${preview.width}" height="${preview.height}"` : "";
+        return `<a href="${source}" target="_blank" rel="noreferrer"><img src="${preview?.src || source}"${dimensions} alt="${project.title} project image ${index + 1}" loading="lazy" decoding="async"></a>`;
+      }).join("")}</div>` : ""}
       <div class="project-card__footer">
         <ul class="project-tags">${project.tags.map((tag) => `<li>${tag}</li>`).join("")}</ul>
         ${createProjectResources(project)}
       </div>
-    </article>`).join("")}</div>`;
+    </article>`;
 }
 
 function createProjectResources({ links = [], archives = [], categories = [] }) {

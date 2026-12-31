@@ -3,18 +3,21 @@ import { SHELLS, STORAGE_KEYS } from "../config/constants.js";
 const ACTIONS = Object.freeze({
   powershell: {
     help: "help", about: "about", projects: "projects", awards: "awards",
-    skills: "skills", contact: "contact", theme: "theme", clear: "clear"
+    skills: "skills", certificates: "certificates", cv: "cv", contact: "contact",
+    theme: "theme", clear: "clear"
   },
   linux: {
     help: "man", about: "cat about.txt", projects: "ls projects", awards: "ls awards",
-    skills: "cat skills.txt", contact: "cat contact.txt", theme: "accent", clear: "clear"
+    skills: "cat skills.txt", certificates: "ls certificates", cv: "cat cv.txt",
+    contact: "cat contact.txt", theme: "accent", clear: "clear"
   }
 });
 
 const DESCRIPTIONS = Object.freeze({
   about: "Learn who I am and what I create", projects: "Show project filtering options",
-  awards: "Show award filtering options", skills: "Choose a skill category",
-  contact: "Choose a contact method", theme: "Choose orange or purple accents",
+  awards: "Show award filtering options", skills: "Show my complete skill set",
+  certificates: "Browse certificates by year", cv: "Preview or download my CV",
+  contact: "Show every contact method", theme: "Choose orange or purple accents",
   clear: "Clear the terminal history", help: "Show this command reference"
 });
 

@@ -84,6 +84,7 @@ html,body { height:auto; min-height:100%; overflow:auto; }
 }
 
 .award-card__label {
+  display:block;
   margin:12px 0 0;
   color:var(--viewer-accent);
   font-size:.8rem;
@@ -162,6 +163,9 @@ html,body { height:auto; min-height:100%; overflow:auto; }
   max-height:calc(100dvh - 170px);
   object-fit:contain;
 }
+
+.award-toolbar [hidden] { display:none; }
+.award-toolbar:has(#award-counter[hidden]) { display:flex; justify-content:flex-end; }
 
 #award-original {
   color:var(--viewer-accent);

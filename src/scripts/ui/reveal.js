@@ -1,22 +1,22 @@
 import { REVEAL } from "../config/constants.js";
 
 const TARGET_SELECTOR = [
-  ".help-intro", ".command-list li", ".about-greeting", ".output-copy > p", ".year-group__year",
-  ".work-card", ".project-card__header", ".project-card__summary", ".project-card__details > li",
-  ".project-campaign", ".project-gallery > a", ".project-tags", ".project-links > a",
-  ".contact-item", ".skill-card", ".strawberry-egg", ".hobby-item", ".empty-output", ".error-output"
+  ".help-intro", ".command-list li", ".about-greeting", ".output-copy > p", ".year-group__heading",
+  ".certificate-list > .certificate-entry", ".cv-preview", ".featured-project", ".project-collection__heading", ".contact-item", ".skill-card",
+  ".strawberry-egg", ".hobby-item", ".empty-output", ".error-output"
 ].join(",");
 
 const FRAME_SELECTOR = [
   ".history-entry__output",
-  ".year-group__entries",
   ".contact-list",
   ".skill-list"
 ].join(",");
 
 export function prepareReveal(output, startedAt) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
   const elapsed = Math.max(0, Date.now() - startedAt);
   const targets = [...output.querySelectorAll(TARGET_SELECTOR)];
+  const animated = [];
 
   targets.forEach((target, index) => {
     const targetStart = index * REVEAL.stagger;
@@ -24,6 +24,7 @@ export function prepareReveal(output, startedAt) {
     if (elapsed >= targetEnd) return;
     target.classList.add("reveal-line");
     target.style.animationDelay = `${targetStart - elapsed}ms`;
+    animated.push(target);
   });
 
   const frames = [output, ...output.querySelectorAll(FRAME_SELECTOR)];
@@ -38,9 +39,16 @@ export function prepareReveal(output, startedAt) {
     if (elapsed >= frameStart + REVEAL.duration) return;
     frame.classList.add("reveal-frame");
     frame.style.animationDelay = `${frameStart - elapsed}ms`;
+    animated.push(frame);
   });
 
-  return waitForReveal(output);
+  if (!animated.length) return Promise.resolve();
+  return waitForReveal(output).finally(() => {
+    for (const element of animated) {
+      element.classList.remove("reveal-line", "reveal-frame");
+      element.style.removeProperty("animation-delay");
+    }
+  });
 }
 
 async function waitForReveal(output) {

@@ -24,7 +24,7 @@ window.addEventListener("storage", ({ key, newValue }) => {
 });
 
 if (!award || !documents.length) {
-  document.querySelector("#award-status").textContent = "These award documents are unavailable.";
+  document.querySelector("#award-status").textContent = "These documents are unavailable.";
 } else {
   document.title = `${award.title} · ${award.competition} · Adrian Contras`;
   document.querySelector("#award-eyebrow").textContent = `${award.year} · ${award.competition}`;
@@ -32,6 +32,7 @@ if (!award || !documents.length) {
   document.querySelector("#award-subtitle").textContent = award.description;
   document.querySelector("#award-status").hidden = true;
   grid.dataset.count = String(documents.length);
+  previous.hidden = next.hidden = counter.hidden = documents.length === 1;
 
   documents.forEach((documentItem, index) => {
     const card = document.createElement("article");
@@ -48,9 +49,13 @@ if (!award || !documents.length) {
     image.loading = index === 0 ? "eager" : "lazy";
     image.decoding = "async";
 
-    const label = document.createElement("p");
+    const label = document.createElement(documentItem.original ? "a" : "p");
     label.className = "award-card__label";
     label.textContent = documentItem.label;
+    if (documentItem.original) {
+      label.href = documentItem.original;
+      label.textContent = "Open original PDF ↗";
+    }
 
     button.append(image);
     button.addEventListener("click", () => {
@@ -74,7 +79,7 @@ function showDocument(index) {
 
   stage.replaceChildren(image);
   counter.textContent = `${index + 1} / ${documents.length}`;
-  original.href = item.src;
+  original.href = item.original ?? item.src;
   original.textContent = `Open ${item.label} ↗`;
   previous.disabled = index === 0;
   next.disabled = index === documents.length - 1;

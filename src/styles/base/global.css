@@ -1,5 +1,6 @@
 * { box-sizing:border-box; }
 html { min-height:100%; scroll-behavior:smooth; scrollbar-width:thin; scrollbar-color:var(--color-text) var(--color-background); }
+html.is-auto-scrolling { overflow-anchor:none; }
 html::-webkit-scrollbar { width:10px; height:10px; }
 html::-webkit-scrollbar-track { background:var(--color-background); }
 html::-webkit-scrollbar-thumb { background:var(--color-text); border:2px solid var(--color-background); border-radius:999px; }
