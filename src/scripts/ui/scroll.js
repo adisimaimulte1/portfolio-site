@@ -68,3 +68,38 @@ export function createScrollFollower(getDestination) {
 
   return { follow, stop };
 }
+
+export function scrollOutputToEnd(revealDuration) {
+  const start = window.scrollY;
+  const pageEnd = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const distance = Math.max(0, pageEnd() - start);
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    scrollInstantly(pageEnd());
+    return Promise.resolve();
+  }
+
+  const duration = Math.max(
+    revealDuration,
+    AUTO_SCROLL.outputMinimumDuration,
+    distance / AUTO_SCROLL.outputSpeed * 1000 + 160
+  );
+
+  return new Promise((resolve) => {
+    const startedAt = performance.now();
+
+    function advance(timestamp) {
+      const progress = Math.min(1, (timestamp - startedAt) / duration);
+      const eased = progress * progress * (3 - 2 * progress);
+      scrollInstantly(start + (pageEnd() - start) * eased);
+
+      if (progress === 1) {
+        resolve();
+      } else {
+        requestAnimationFrame(advance);
+      }
+    }
+
+    requestAnimationFrame(advance);
+  });
+}

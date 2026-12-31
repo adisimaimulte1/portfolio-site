@@ -13,10 +13,15 @@ const FRAME_SELECTOR = [
 ].join(",");
 
 export function prepareReveal(output, startedAt) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return { duration: 0, completion: Promise.resolve() };
+  }
   const elapsed = Math.max(0, Date.now() - startedAt);
   const targets = [...output.querySelectorAll(TARGET_SELECTOR)];
   const animated = [];
+  const contentEnd = targets.length
+    ? ((targets.length - 1) * REVEAL.stagger) + REVEAL.duration
+    : 0;
 
   targets.forEach((target, index) => {
     const targetStart = index * REVEAL.stagger;
@@ -30,9 +35,6 @@ export function prepareReveal(output, startedAt) {
   const frames = [output, ...output.querySelectorAll(FRAME_SELECTOR)];
   [...new Set(frames)].forEach((frame) => {
     const firstContainedTarget = targets.findIndex((target) => frame.contains(target));
-    const contentEnd = targets.length
-      ? ((targets.length - 1) * REVEAL.stagger) + REVEAL.duration
-      : 0;
     const frameStart = frame === output
       ? contentEnd
       : Math.max(0, firstContainedTarget) * REVEAL.stagger;
@@ -42,13 +44,14 @@ export function prepareReveal(output, startedAt) {
     animated.push(frame);
   });
 
-  if (!animated.length) return Promise.resolve();
-  return waitForReveal(output).finally(() => {
+  if (!animated.length) return { duration: 0, completion: Promise.resolve() };
+  const completion = waitForReveal(output).finally(() => {
     for (const element of animated) {
       element.classList.remove("reveal-line", "reveal-frame");
       element.style.removeProperty("animation-delay");
     }
   });
+  return { duration: Math.max(0, contentEnd - elapsed), completion };
 }
 
 async function waitForReveal(output) {

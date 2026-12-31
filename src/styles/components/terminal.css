@@ -51,8 +51,10 @@
 .hobby-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 30px; max-width:780px; margin:20px 0 0; padding:0; list-style:none; }
 .hobby-item { padding:12px 0; color:var(--color-text); border-bottom:1px solid var(--color-border); }
 .reveal-line { animation:terminal-reveal 320ms ease-out both; }
+html.is-auto-scrolling .reveal-line { animation-name:terminal-reveal-fade; }
 .reveal-frame { animation:section-line-reveal 320ms ease-out both; }
 @keyframes terminal-reveal { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:none; } }
+@keyframes terminal-reveal-fade { from { opacity:0; } to { opacity:1; } }
 @keyframes section-line-reveal { from { border-color:transparent; } to { border-color:var(--color-text); } }
 @keyframes output-rail-reveal { from { opacity:0; transform:scaleY(0); } to { opacity:1; transform:scaleY(1); } }
 @keyframes terminal-idle-caret { 0%,49% { opacity:1; } 50%,100% { opacity:0; } }

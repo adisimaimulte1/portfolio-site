@@ -1,10 +1,10 @@
-import { AUTO_SCROLL, COMMAND_HISTORY_LIMIT, SELECTORS } from "./config/constants.js";
+import { COMMAND_HISTORY_LIMIT, SELECTORS } from "./config/constants.js";
 import { loadCommandHistory, saveCommandHistory } from "./storage/history.js";
 import { clearEntries, clearTerminalClearedState, loadEntries, loadScrollPosition, markTerminalCleared, saveEntries, saveScrollPosition } from "./storage/session.js";
 import { resolveCommand } from "./terminal/commands.js";
 import { createCommandEntry } from "./ui/renderers.js";
 import { prepareReveal } from "./ui/reveal.js";
-import { createScrollFollower, scrollInstantly } from "./ui/scroll.js";
+import { createScrollFollower, scrollInstantly, scrollOutputToEnd } from "./ui/scroll.js";
 import { initializeTheme } from "./ui/theme.js";
 import { getPromptHtml, getShellCommand, loadShell, saveShell } from "./terminal/shells.js";
 
@@ -499,43 +499,43 @@ async function renderEntry(entryRecord, html, options = {}) {
     showAfter = true
   } = options;
 
-  hidePrompt();
+  if (followOutput) lockScrollInput();
 
-  const { entry, output } = createCommandEntry(
-    entryRecord.command,
-    html,
-    entryRecord.shell || "powershell"
-  );
+  try {
+    hidePrompt();
 
-  elements.history.append(entry);
+    const { entry, output } = createCommandEntry(
+      entryRecord.command,
+      html,
+      entryRecord.shell || "powershell"
+    );
 
-  if (restorePosition) {
-    requestAnimationFrame(() => {
-      scrollInstantly(restoredScrollPosition);
-    });
-  }
+    elements.history.append(entry);
 
-  const reveal = prepareReveal(
-    output,
-    entryRecord.startedAt
-  );
+    if (restorePosition) {
+      requestAnimationFrame(() => {
+        scrollInstantly(restoredScrollPosition);
+      });
+    }
 
-  if (followOutput) {
-    await followOutputNaturally(output, reveal);
-  } else {
-    await reveal;
-  }
+    const reveal = prepareReveal(output, entryRecord.startedAt);
 
-  if (showAfter) {
-    showPrompt(centerAfter);
+    if (followOutput) {
+      await followOutputNaturally(output, reveal);
+    } else {
+      await reveal.completion;
+    }
+
+    if (showAfter) {
+      showPrompt(centerAfter);
+    }
+  } finally {
+    if (followOutput) unlockScrollInput();
   }
 }
 
 function hidePrompt() {
-  if (
-    usesTouchKeyboard.matches &&
-    document.activeElement === elements.input
-  ) {
+  if (document.activeElement === elements.input) {
     elements.input.blur();
   }
 
@@ -626,42 +626,14 @@ function resetTerminalViewport() {
   }, 500);
 }
 
-async function followOutputNaturally(output, revealPromise) {
-  let latestTarget = null;
-  let finished = false;
-
-  const scroller = createScrollFollower(() => {
-    if (finished) return document.documentElement.scrollHeight;
-    if (!latestTarget) return window.scrollY;
-
-    const bottom = window.scrollY + latestTarget.getBoundingClientRect().bottom;
-    return Math.max(window.scrollY, bottom - window.innerHeight + AUTO_SCROLL.viewportMargin);
-  });
-
-  function handleRevealStart(event) {
-    if (event.animationName !== "terminal-reveal" || !event.target.classList.contains("reveal-line")) return;
-    latestTarget = event.target;
-    scroller.follow();
-  }
-
+async function followOutputNaturally(output, reveal) {
   // Visible media can load immediately; collapsed collections retain lazy loading.
   // Their reserved dimensions let the reveal and scroll finish independently of decoding.
   output.querySelectorAll("img:not(details:not([open]) img, [hidden] img)").forEach((image) => {
     image.loading = "eager";
   });
 
-  lockScrollInput();
-  output.addEventListener("animationstart", handleRevealStart);
-
-  try {
-    await revealPromise;
-    finished = true;
-    await scroller.follow();
-  } finally {
-    output.removeEventListener("animationstart", handleRevealStart);
-    scroller.stop();
-    unlockScrollInput();
-  }
+  await Promise.all([reveal.completion, scrollOutputToEnd(reveal.duration)]);
 }
 
 function revealHint() {

@@ -14,7 +14,8 @@ export const STORAGE_KEYS = Object.freeze({ theme: "theme", previousTheme: "prev
 export const COMMAND_HISTORY_LIMIT = 10;
 export const REVEAL = Object.freeze({ duration: 320, stagger: 75 });
 export const AUTO_SCROLL = Object.freeze({
-  viewportMargin: 32,
   response: 18,
-  positionTolerance: 1
+  positionTolerance: 1,
+  outputSpeed: 800,
+  outputMinimumDuration: 420
 });
