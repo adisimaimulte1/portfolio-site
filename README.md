@@ -76,10 +76,6 @@ contact --all
 
 Use `↑` and `↓` to navigate recent commands.
 
-### Updating the CV
-
-Replace `assets/adrian-contras-cv.pdf` with a single portrait A4 page. Run `python scripts/update-cv.py` with PyMuPDF and Pillow installed, then publish the PDF and its generated WebP preview together.
-
 ## The work
 
 The portfolio contains $\color{#F56600}{\textsf{fully developed and documented projects}}$ from different parts of my journey: applications created for InfoEducație that went on to win national awards, robotics systems designed for FTC teams and other side projects I built simply because I thought they would be cool or useful.
